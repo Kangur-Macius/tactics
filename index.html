@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tactics Board</title>
+<meta name="theme-color" content="#16241a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tactics">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0f1a12;color:#eef;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+  #app{display:flex;flex-direction:column;height:100dvh;height:100vh}
+  @supports(height:100dvh){#app{height:100dvh}}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:8px;background:#16241a;border-bottom:1px solid #2a3d2f}
+  .grp{display:flex;align-items:center;gap:5px;background:#1f3225;border-radius:8px;padding:4px 7px}
+  .dot{width:14px;height:14px;border-radius:50%;border:1.5px solid #222;flex:none}
+  select,button{font:inherit;font-size:14px;background:#2b4433;color:#fff;border:1px solid #3d5a45;border-radius:6px;padding:5px 8px}
+  button:active{background:#3d5a45}
+  .tools button.on{background:#e8c547;color:#111;border-color:#e8c547;font-weight:700}
+  #scenSel{max-width:118px;font-size:13px;padding:4px 5px}
+  #squad{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+  #squad[hidden]{display:none}
+  #squad .box{background:#1f3225;border:1px solid #3d5a45;border-radius:12px;width:100%;max-width:380px;max-height:100%;display:flex;flex-direction:column}
+  #squad header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #3d5a45}
+  #squad h3{font-size:17px}
+  #sqCount{font-size:13px;color:#cfd8d1}
+  #sqList{overflow-y:auto;padding:6px 8px;-webkit-overflow-scrolling:touch}
+  #sqList h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#9fb5a6;margin:10px 6px 4px}
+  #sqList label{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:7px;font-size:15px}
+  #sqList label:active{background:#2b4433}
+  #sqList input{width:20px;height:20px;accent-color:#1e5bd6;flex:none}
+  #sqList label.off{opacity:.4}
+  #sqList .num{margin-left:auto;min-width:26px;height:26px;border-radius:50%;background:#1e5bd6;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;border:1.5px solid #0c2a66}
+  #sqList .num.gk{background:#1a9e3f;border-color:#0b4a1d}
+  #squad footer{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid #3d5a45}
+  button:disabled{opacity:.4}
+  #modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+  #modal[hidden]{display:none}
+  #modal .box{background:#1f3225;border:1px solid #3d5a45;border-radius:12px;padding:16px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
+  #modal h3{font-size:17px}
+  #modal input{font:inherit;font-size:16px;padding:9px 10px;border-radius:7px;border:1px solid #3d5a45;background:#0f1a12;color:#fff;-webkit-user-select:text;user-select:text}
+  #modal input[hidden]{display:none}
+  #mMsg{font-size:13px;color:#cfd8d1;min-height:1em}
+  #mMsg.err{color:#ff8a80}
+  .mBtns{display:flex;justify-content:flex-end;gap:8px}
+  button.primary{background:#e8c547;color:#111;border-color:#e8c547;font-weight:700}
+  button.danger{background:#c62828;border-color:#c62828;font-weight:700}
+  .dd{position:relative}
+  .menu{position:absolute;top:calc(100% + 6px);left:0;z-index:10;min-width:170px;background:#1f3225;border:1px solid #3d5a45;border-radius:8px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:3px}
+  .menu[hidden]{display:none}
+  .menu button{text-align:left;border:none;background:transparent;padding:9px 10px;font-size:15px}
+  .menu button:active,.menu button.cur{background:#2b4433}
+  .menu hr{border:none;border-top:1px solid #3d5a45;margin:3px 0}
+  svg.drawing .disc{cursor:crosshair}
+  svg.drawing{cursor:crosshair}
+  #wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
+  svg{width:100%;height:100%;touch-action:none;display:block}
+  .disc{cursor:grab}
+  .disc.drag{cursor:grabbing}
+  .disc text.nm{font-size:2.1px;fill:#fff;stroke:#0b1a10;stroke-width:0.55px;paint-order:stroke;stroke-linejoin:round}
+  .disc text{font-weight:700;font-size:3px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bar">
+    <div class="grp"><span class="dot" style="background:#fff"></span>
+      <select id="fmW" aria-label="White formation"></select></div>
+    <div class="grp"><span class="dot" style="background:#1e5bd6"></span>
+      <select id="fmR" aria-label="Blue formation"></select></div>
+    <button id="rotate" title="Rotate pitch">⟳ Rotate</button>
+    <button id="reset">Reset</button>
+    <div class="grp tools">
+      <div class="dd">
+        <button id="toolBtn" class="on" aria-haspopup="true" aria-expanded="false">✋ Move ▾</button>
+        <div class="menu" id="toolMenu" role="menu" hidden>
+          <button data-mode="move" role="menuitem">✋ Move players</button>
+          <button data-mode="pass" role="menuitem">➝ Pass arrow</button>
+          <button data-mode="run" role="menuitem">⇢ Run arrow</button>
+          <hr>
+          <button id="clear" role="menuitem">✕ Clear arrows</button>
+        </div>
+      </div>
+      <button id="undo">↶ Undo</button>
+    </div>
+    <div class="grp">
+      <select id="scenSel" aria-label="Setups"><option value="">📋 Setups…</option></select>
+      <button id="scenSave" title="Save setup" aria-label="Save setup">💾</button>
+      <button id="scenDel" title="Delete setup" disabled>🗑</button>
+      <button id="squadBtn" title="Squad" aria-label="Squad"><svg viewBox="0 0 24 24" width="20" height="20" style="display:block" aria-hidden="true"><g fill="#1e5bd6" stroke="#fff" stroke-width="1" stroke-linejoin="round"><circle cx="16.5" cy="7.5" r="3.2"/><path d="M10.5 20c0-4 2.7-6.6 6-6.6s6 2.6 6 6.6z"/><circle cx="8.5" cy="8" r="3.8"/><path d="M1.5 21c0-4.6 3.1-7.6 7-7.6s7 3 7 7.6z"/></g></svg></button>
+    </div>
+  </div>
+  <div id="squad" hidden>
+    <div class="box">
+      <header><h3>Squad</h3><span id="sqCount">0 / 11</span></header>
+      <div id="sqList"></div>
+      <footer><button id="sqClear">Clear all</button><button id="sqDone" class="primary">Done</button></footer>
+    </div>
+  </div>
+  <div id="modal" hidden>
+    <div class="box">
+      <h3 id="mTitle">Save setup</h3>
+      <input id="mInput" type="text" maxlength="60" placeholder="e.g. Corner – near post" autocomplete="off">
+      <p id="mMsg"></p>
+      <div class="mBtns"><button id="mCancel">Cancel</button><button id="mOk" class="primary">Save</button></div>
+    </div>
+  </div>
+  <div id="wrap">
+    <svg id="board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="headPass" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+          <path d="M0 0 L10 5 L0 10 Z" fill="#ffffff"/>
+        </marker>
+        <marker id="headRun" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+          <path d="M0 0 L10 5 L0 10 Z" fill="#ffe14d"/>
+        </marker>
+        <radialGradient id="ballShade" cx="0.38" cy="0.32" r="0.75">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="0.7" stop-color="#eceff1"/>
+          <stop offset="1" stop-color="#b9c0c6"/>
+        </radialGradient>
+        <radialGradient id="ballDepth" cx="0.38" cy="0.32" r="0.8">
+          <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity="0.35"/>
+        </radialGradient>
+        <clipPath id="ballClip"><circle r="1"/></clipPath>
+      </defs>
+      <g id="pitch"></g>
+    </svg>
+  </div>
+</div>
+<script>
+(() => {
+  const L = 105, W = 68, M = 4;           // pitch metres, margin
+  const R = 2.73;                         // disc radius (m)
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('board');
+  const root = document.getElementById('pitch');
+
+  // Formations for the team attacking left→right (numbers 1–11)
+  const FORMATIONS = {
+    '4-4-2':   [[1,4,34],[2,17,10],[3,16,26],[4,16,42],[5,17,58],[7,32,58],[6,30,40],[8,30,28],[11,32,10],[9,45,40],[10,45,28]],
+    '4-3-3':   [[1,4,34],[2,17,10],[3,16,26],[4,16,42],[5,17,58],[6,28,34],[8,34,46],[10,34,22],[7,46,56],[9,48,34],[11,46,12]],
+    '4-2-3-1': [[1,4,34],[2,17,10],[3,16,26],[4,16,42],[5,17,58],[6,28,42],[8,28,26],[7,39,56],[10,40,34],[11,39,12],[9,48,34]],
+    '3-5-2':   [[1,4,34],[3,16,20],[4,15,34],[6,16,48],[2,31,8],[7,29,44],[8,34,34],[10,29,24],[5,31,60],[9,46,40],[11,46,28]],
+    '4-1-4-1': [[1,4,34],[2,17,10],[3,16,26],[4,16,42],[5,17,58],[6,26,34],[7,36,58],[8,35,42],[10,35,26],[11,36,10],[9,48,34]],
+    '3-4-3':   [[1,4,34],[3,16,20],[4,15,34],[6,16,48],[2,31,10],[8,30,40],[10,30,28],[5,31,58],[7,45,54],[9,48,34],[11,45,14]]
+  };
+
+  const COLORS = {
+    white:   {fill:'#ffffff', stroke:'#1b1b1b', text:'#111'},
+    whiteGK: {fill:'#ffd400', stroke:'#1b1b1b', text:'#111'},
+    red:     {fill:'#1e5bd6', stroke:'#0c2a66', text:'#fff'},
+    redGK:   {fill:'#1a9e3f', stroke:'#0b4a1d', text:'#fff'}
+  };
+
+  let portrait = null;    // null = auto
+  let state = null;       // {pieces:{id:{x,y}}, fmW, fmR}
+
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+
+  // ---------- Pitch ----------
+  function drawPitch() {
+    const g = el('g', {id:'markings'}, root);
+    // grass + mowing stripes
+    el('rect', {x:-M, y:-M, width:L+2*M, height:W+2*M, fill:'#2f7a3c'}, g);
+    const n = 14, sw = L / n;
+    for (let i = 0; i < n; i++) if (i % 2 === 0)
+      el('rect', {x:i*sw, y:0, width:sw, height:W, fill:'#358544'}, g);
+
+    const ln = el('g', {fill:'none', stroke:'#fff', 'stroke-width':0.25, 'stroke-linecap':'round'}, g);
+    const dot = (x, y, r=0.3) => el('circle', {cx:x, cy:y, r, fill:'#fff', stroke:'none'}, g);
+
+    el('rect', {x:0, y:0, width:L, height:W}, ln);                    // touchlines & goal lines
+    el('line', {x1:L/2, y1:0, x2:L/2, y2:W}, ln);                      // halfway
+    el('circle', {cx:L/2, cy:W/2, r:9.15}, ln);                        // centre circle
+    dot(L/2, W/2);
+
+    const pa = 40.32, ga = 18.32, goal = 7.32;
+    for (const side of [0, 1]) {
+      const x0 = side ? L : 0, d = side ? -1 : 1;
+      // penalty area & goal area
+      el('rect', {x: side ? L-16.5 : 0, y:(W-pa)/2, width:16.5, height:pa}, ln);
+      el('rect', {x: side ? L-5.5 : 0, y:(W-ga)/2, width:5.5, height:ga}, ln);
+      // penalty spot
+      dot(x0 + d*11, W/2);
+      // penalty arc (part of r=9.15 circle outside the box)
+      const dx = 16.5 - 11, dy = Math.sqrt(9.15*9.15 - dx*dx);
+      const ax = x0 + d*16.5;
+      el('path', {d:`M ${ax} ${W/2-dy} A 9.15 9.15 0 0 ${side?0:1} ${ax} ${W/2+dy}`}, ln);
+      // goal
+      el('rect', {x: side ? L : -2, y:(W-goal)/2, width:2, height:goal,
+                  fill:'rgba(255,255,255,0.18)'}, ln);
+    }
+    // corner arcs
+    const c = 1;
+    el('path', {d:`M ${c} 0 A ${c} ${c} 0 0 1 0 ${c}`}, ln);
+    el('path', {d:`M ${L-c} 0 A ${c} ${c} 0 0 0 ${L} ${c}`}, ln);
+    el('path', {d:`M 0 ${W-c} A ${c} ${c} 0 0 1 ${c} ${W}`}, ln);
+    el('path', {d:`M ${L} ${W-c} A ${c} ${c} 0 0 0 ${L-c} ${W}`}, ln);
+  }
+
+  // ---------- Arrows ----------
+  let lines = [];      // [{type:'pass'|'run', pts:[[x,y],...]}]
+  let lineLayer;
+  const STYLE = {
+    pass: {stroke:'#ffffff', dash:null,      marker:'url(#headPass)'},
+    run:  {stroke:'#ffe14d', dash:'1.2 0.9', marker:'url(#headRun)'}
+  };
+  function pathD(pts) {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    if (pts.length < 3) return d + ` L${pts[pts.length-1][0]} ${pts[pts.length-1][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i+1][0]) / 2, my = (pts[i][1] + pts[i+1][1]) / 2;
+      d += ` Q${pts[i][0]} ${pts[i][1]} ${mx} ${my}`;
+    }
+    const last = pts[pts.length-1];
+    return d + ` L${last[0]} ${last[1]}`;
+  }
+  function makeLinePath(type) {
+    const s = STYLE[type];
+    const a = {fill:'none', stroke:s.stroke, 'stroke-width':0.45, 'stroke-linecap':'round',
+               'stroke-linejoin':'round', 'marker-end':s.marker};
+    if (s.dash) a['stroke-dasharray'] = s.dash;
+    return el('path', a, lineLayer);
+  }
+  function renderLines() {
+    lineLayer.replaceChildren();
+    for (const ln of lines) makeLinePath(ln.type).setAttribute('d', pathD(ln.pts));
+  }
+
+  // ---------- Pieces ----------
+  const pieces = {};   // id -> {g, x, y}
+
+  function makeDisc(id, num, col) {
+    const g = el('g', {class:'disc', 'data-id':id}, root);
+    el('circle', {r:R+0.25, cy:0.35, fill:'rgba(0,0,0,0.35)'}, g);          // shadow
+    el('circle', {r:R, fill:col.fill, stroke:col.stroke, 'stroke-width':0.3}, g);
+    const t = el('text', {fill:col.text}, g);
+    t.textContent = num;
+    el('text', {class:'nm', y:R+2.1}, g);
+    return g;
+  }
+
+  function makeBall() {
+    const g = el('g', {class:'disc', 'data-id':'ball'}, root);
+    const BR = 1.764;                                     // ball radius (m)
+    el('ellipse', {rx:BR*1.08, ry:BR*0.95, cy:BR*0.3, fill:'rgba(0,0,0,0.38)'}, g);
+    const b = el('g', {transform:`scale(${BR})`}, g);     // unit-radius ball
+    el('circle', {r:1, fill:'url(#ballShade)'}, b);
+    const pat = el('g', {'clip-path':'url(#ballClip)'}, b);
+    const poly = (cx, cy, r, rot) => {
+      const p = [];
+      for (let i = 0; i < 5; i++) {
+        const a = rot + i * 2 * Math.PI / 5;
+        p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+      return p;
+    };
+    const up = -Math.PI / 2;
+    const centre = poly(0, 0, 0.34, up);
+    const seam = {stroke:'#2a2a2a', 'stroke-width':0.045, fill:'none', 'stroke-linecap':'round'};
+    // seams: from each centre-pentagon corner out to the rim, branching at the hexagon
+    centre.forEach(([x, y], i) => {
+      const a = up + i * 2 * Math.PI / 5;
+      const mx = 0.62 * Math.cos(a), my = 0.62 * Math.sin(a);
+      el('line', {x1:x, y1:y, x2:mx, y2:my, ...seam}, pat);
+      for (const s of [-1, 1]) {
+        const a2 = a + s * 0.42;
+        el('line', {x1:mx, y1:my, x2:1.1 * Math.cos(a2), y2:1.1 * Math.sin(a2), ...seam}, pat);
+      }
+    });
+    // outer black pentagons, partly round the edge
+    for (let i = 0; i < 5; i++) {
+      const a = up + Math.PI / 5 + i * 2 * Math.PI / 5;
+      const pts = poly(0.93 * Math.cos(a), 0.93 * Math.sin(a), 0.34, a + Math.PI);
+      el('polygon', {points:pts.map(p => p.join(',')).join(' '), fill:'#151515'}, pat);
+    }
+    el('polygon', {points:centre.map(p => p.join(',')).join(' '), fill:'#151515'}, pat);
+    // shading over the pattern + rim + highlight
+    el('circle', {r:1, fill:'url(#ballDepth)'}, b);
+    el('circle', {r:1, fill:'none', stroke:'#111', 'stroke-width':0.09}, b);
+    el('ellipse', {cx:-0.36, cy:-0.42, rx:0.26, ry:0.16, fill:'rgba(255,255,255,0.75)',
+                   transform:'rotate(-35 -0.36 -0.42)'}, b);
+    return g;
+  }
+
+  function buildPieces() {
+    for (let n = 1; n <= 11; n++) {
+      pieces['w'+n] = {g: makeDisc('w'+n, n, n === 1 ? COLORS.whiteGK : COLORS.white)};
+      pieces['r'+n] = {g: makeDisc('r'+n, n, n === 1 ? COLORS.redGK : COLORS.red)};
+    }
+    pieces.ball = {g: makeBall()};
+  }
+
+  function place(id, x, y) {
+    const p = pieces[id];
+    p.x = x; p.y = y;
+    // counter-rotate text-bearing discs so numbers stay upright in portrait
+    const rot = isPortrait() ? -90 : 0;
+    p.g.setAttribute('transform', `translate(${x} ${y}) rotate(${rot})`);
+  }
+
+  function applyFormation(team, name) {
+    for (const [n, x, y] of FORMATIONS[name]) {
+      if (team === 'w') place('w'+n, x, y);
+      else place('r'+n, L - x, W - y);
+    }
+  }
+
+  function defaultState() {
+    return {fmW:'4-4-2', fmR:'4-2-3-1'};
+  }
+
+  function resetAll() {
+    applyFormation('w', state.fmW);
+    applyFormation('r', state.fmR);
+    place('ball', L/2, W/2);
+    save();
+  }
+
+  // ---------- Persistence ----------
+  const KEY = 'tactics-board-v1';
+  function save() {
+    const pos = {};
+    for (const id in pieces) pos[id] = [+pieces[id].x.toFixed(2), +pieces[id].y.toFixed(2)];
+    try { localStorage.setItem(KEY, JSON.stringify({fmW:state.fmW, fmR:state.fmR, pos, portrait, lines, squad:state.squad, blue4231:true, fb25:true})); } catch(e){}
+  }
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.pos) return s; } catch(e){}
+    return null;
+  }
+
+  // ---------- Orientation ----------
+  function isPortrait() {
+    if (portrait !== null) return portrait;
+    const r = document.getElementById('wrap').getBoundingClientRect();
+    return r.height > r.width;
+  }
+  function layout() {
+    const p = isPortrait();
+    if (p) {
+      svg.setAttribute('viewBox', `${-M} ${-M} ${W+2*M} ${L+2*M}`);
+      // rotate so length runs top→bottom; blue defends the bottom goal
+      root.setAttribute('transform', `translate(${W} 0) rotate(90)`);
+    } else {
+      svg.setAttribute('viewBox', `${-M} ${-M} ${L+2*M} ${W+2*M}`);
+      root.removeAttribute('transform');
+    }
+    for (const id in pieces) if (pieces[id].x !== undefined) place(id, pieces[id].x, pieces[id].y);
+  }
+
+  // ---------- Dragging ----------
+  let drag = null, mode = 'move', sketch = null;
+  function toPitch(evt) {
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    return pt.matrixTransform(root.getScreenCTM().inverse());
+  }
+  const clampX = x => Math.max(-M+1, Math.min(L+M-1, x));
+  const clampY = y => Math.max(-M+1, Math.min(W+M-1, y));
+
+  // drawing an arrow
+  svg.addEventListener('pointerdown', e => {
+    if (mode === 'move' || sketch || drag) return;
+    e.preventDefault();
+    const p = toPitch(e);
+    sketch = {type:mode, pid:e.pointerId, pts:[[clampX(p.x), clampY(p.y)]], path:makeLinePath(mode)};
+    sketch.path.setAttribute('d', pathD(sketch.pts));
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!sketch || e.pointerId !== sketch.pid) return;
+    const p = toPitch(e), x = clampX(p.x), y = clampY(p.y);
+    const last = sketch.pts[sketch.pts.length-1];
+    if (Math.hypot(x - last[0], y - last[1]) < 0.7) return;
+    sketch.pts.push([+x.toFixed(2), +y.toFixed(2)]);
+    sketch.path.setAttribute('d', pathD(sketch.pts));
+  });
+  const endSketch = e => {
+    if (!sketch || e.pointerId !== sketch.pid) return;
+    const a = sketch.pts[0], b = sketch.pts[sketch.pts.length-1];
+    if (Math.hypot(b[0]-a[0], b[1]-a[1]) >= 2) {
+      lines.push({type:sketch.type, pts:sketch.pts});
+      save();
+    }
+    sketch = null;
+    renderLines();
+  };
+  svg.addEventListener('pointerup', endSketch);
+  svg.addEventListener('pointercancel', endSketch);
+
+  // moving a disc
+  svg.addEventListener('pointerdown', e => {
+    if (mode !== 'move') return;
+    const g = e.target.closest('.disc');
+    if (!g || drag) return;
+    e.preventDefault();
+    const id = g.dataset.id, p = toPitch(e);
+    drag = {id, g, pid:e.pointerId, dx: pieces[id].x - p.x, dy: pieces[id].y - p.y};
+    root.appendChild(g);                       // bring to front
+    g.classList.add('drag');
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const p = toPitch(e);
+    const x = Math.max(-M+1, Math.min(L+M-1, p.x + drag.dx));
+    const y = Math.max(-M+1, Math.min(W+M-1, p.y + drag.dy));
+    place(drag.id, x, y);
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    drag.g.classList.remove('drag');
+    drag = null;
+    save();
+  };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+
+  // ---------- Controls ----------
+  const fmW = document.getElementById('fmW'), fmR = document.getElementById('fmR');
+  for (const name of Object.keys(FORMATIONS)) {
+    fmW.add(new Option(name, name));
+    fmR.add(new Option(name, name));
+  }
+  fmW.onchange = () => { state.fmW = fmW.value; applyFormation('w', state.fmW); save(); };
+  fmR.onchange = () => { state.fmR = fmR.value; applyFormation('r', state.fmR); save(); };
+  document.getElementById('reset').onclick = resetAll;
+  const toolBtn = document.getElementById('toolBtn'), toolMenu = document.getElementById('toolMenu');
+  const LABEL = {move:'✋ Move', pass:'➝ Pass', run:'⇢ Run'};
+  const openMenu = open => { toolMenu.hidden = !open; toolBtn.setAttribute('aria-expanded', open); };
+  toolBtn.onclick = e => { e.stopPropagation(); openMenu(toolMenu.hidden); };
+  document.addEventListener('pointerdown', e => {
+    if (!toolMenu.hidden && !e.target.closest('.dd')) openMenu(false);
+  });
+  toolMenu.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    mode = b.dataset.mode;
+    toolBtn.textContent = LABEL[mode] + ' ▾';
+    toolMenu.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('cur', x === b));
+    svg.classList.toggle('drawing', mode !== 'move');
+    openMenu(false);
+  });
+  toolMenu.querySelector('[data-mode="move"]').classList.add('cur');
+  document.getElementById('undo').onclick = () => { lines.pop(); renderLines(); save(); };
+  document.getElementById('clear').onclick = () => { lines = []; renderLines(); save(); openMenu(false); };
+  document.getElementById('rotate').onclick = () => { portrait = !isPortrait(); layout(); save(); };
+  window.addEventListener('resize', () => { if (portrait === null) layout(); });
+
+  // ---------- Scenarios ----------
+  const scenSel = document.getElementById('scenSel');
+  const scenDel = document.getElementById('scenDel');
+  let scenarios = [];      // [{id, name, board, updatedAt}]
+  let store = null;        // {put(id,doc), del(id)}
+  let scenStatus = 'loading…';
+
+  function getBoard() {
+    const pos = {};
+    for (const id in pieces) pos[id] = [+pieces[id].x.toFixed(2), +pieces[id].y.toFixed(2)];
+    return {fmW:state.fmW, fmR:state.fmR, pos, lines, squad:state.squad};
+  }
+  function applyBoard(b) {
+    if (FORMATIONS[b.fmW]) { state.fmW = b.fmW; fmW.value = b.fmW; }
+    if (FORMATIONS[b.fmR]) { state.fmR = b.fmR; fmR.value = b.fmR; }
+    for (const id in pieces) { const p = b.pos && b.pos[id]; if (p) place(id, p[0], p[1]); }
+    lines = Array.isArray(b.lines) ? b.lines : [];
+    if (b.squad && typeof b.squad === 'object') { state.squad = {...b.squad}; renderNames(); renderSquad(); }
+    renderLines();
+    save();
+  }
+  function renderScenList(selectId) {
+    const keep = selectId !== undefined ? selectId : scenSel.value;
+    scenSel.replaceChildren(new Option(scenStatus ? `📋 Setups (${scenStatus})` : `📋 Setups`, ''));
+    for (const s of [...scenarios].sort((a, b) => a.name.localeCompare(b.name)))
+      scenSel.add(new Option(s.name, s.id));
+    scenSel.value = scenarios.some(s => s.id === keep) ? keep : '';
+    scenDel.disabled = !scenSel.value;
+  }
+  scenSel.onchange = () => {
+    const s = scenarios.find(x => x.id === scenSel.value);
+    scenDel.disabled = !s;
+    if (!s) return;
+    try { applyBoard(JSON.parse(s.board)); } catch (e) {}
+  };
+
+  // modal (save / delete)
+  const modal = document.getElementById('modal'), mTitle = document.getElementById('mTitle'),
+        mInput = document.getElementById('mInput'), mMsg = document.getElementById('mMsg'),
+        mOk = document.getElementById('mOk');
+  let mAction = null;
+  function openModal({title, input, msg, ok, danger, action}) {
+    mTitle.textContent = title;
+    mInput.hidden = input === undefined;
+    if (input !== undefined) mInput.value = input;
+    mMsg.textContent = msg || ''; mMsg.className = '';
+    mOk.textContent = ok; mOk.className = danger ? 'danger' : 'primary'; mOk.disabled = false;
+    mAction = action;
+    modal.hidden = false;
+    if (!mInput.hidden) setTimeout(() => { mInput.focus(); mInput.select(); }, 50);
+  }
+  const closeModal = () => { modal.hidden = true; mAction = null; };
+  document.getElementById('mCancel').onclick = closeModal;
+  modal.addEventListener('pointerdown', e => { if (e.target === modal) closeModal(); });
+  mInput.addEventListener('keydown', e => { if (e.key === 'Enter') mOk.click(); });
+  mOk.onclick = async () => {
+    if (!mAction) return;
+    mOk.disabled = true;
+    try { await mAction(); closeModal(); }
+    catch (err) {
+      mMsg.className = 'err';
+      mMsg.textContent = err && err.message ? err.message : "Couldn't save — please try again.";
+      mOk.disabled = false;
+    }
+  };
+  const errMsg = e => {
+    const c = e && e.code;
+    if (c === 'invalid_argument') return new Error("You don't have permission to change setups on this board.");
+    if (c === 'quota_exceeded') return new Error('Storage is full — delete some setups first.');
+    return new Error("Couldn't reach storage — please try again.");
+  };
+
+  document.getElementById('scenSave').onclick = () => {
+    const cur = scenarios.find(s => s.id === scenSel.value);
+    openModal({
+      title: 'Save setup', input: cur ? cur.name : '', ok: 'Save',
+      msg: cur ? 'Keep the name to update it, or type a new name.' : '',
+      action: async () => {
+        const name = mInput.value.trim();
+        if (!name) throw new Error('Please enter a name.');
+        if (!store) throw new Error('Setups are still loading — try again in a moment.');
+        const same = scenarios.find(s => s.name.toLowerCase() === name.toLowerCase());
+        const id = same ? same.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const doc = {name, board: JSON.stringify(getBoard()), updatedAt: Date.now()};
+        await store.put(id, doc);
+        const i = scenarios.findIndex(s => s.id === id);
+        if (i >= 0) scenarios[i] = {id, ...doc}; else scenarios.push({id, ...doc});
+        renderScenList(id);
+      }
+    });
+  };
+  scenDel.onclick = () => {
+    const cur = scenarios.find(s => s.id === scenSel.value);
+    if (!cur) return;
+    openModal({
+      title: 'Delete setup', msg: `Delete “${cur.name}”? This can't be undone.`, ok: 'Delete', danger: true,
+      action: async () => {
+        await store.del(cur.id);
+        scenarios = scenarios.filter(s => s.id !== cur.id);
+        renderScenList('');
+      }
+    });
+  };
+
+  // storage: shared board database when available, otherwise this browser only
+  function useLocalStore() {
+    const K = 'tactics-scenarios-v1';
+    const read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
+    const write = m => { try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) { throw new Error("Couldn't save on this device."); } };
+    store = {
+      put: async (id, d) => { const m = read(); m[id] = d; write(m); },
+      del: async id => { const m = read(); delete m[id]; write(m); }
+    };
+    const m = read();
+    scenarios = Object.keys(m).map(id => ({id, ...m[id]}));
+    scenStatus = '';
+    renderScenList();
+  }
+  (async () => {
+    let db = null;
+    try { if (window.claude && typeof window.claude.use === 'function') db = await window.claude.use('db'); } catch (e) {}
+    if (!db) { useLocalStore(); return; }
+    const col = db.collection('scenarios');
+    store = {
+      put: async (id, d) => { try { await col.doc(id).set(d); } catch (e) { throw errMsg(e); } },
+      del: async id => { try { await col.doc(id).delete(); } catch (e) { throw errMsg(e); } }
+    };
+    let timer = setTimeout(() => { scenStatus = scenarios.length ? 'may be out of date' : "can't connect"; renderScenList(); }, 10000);
+    col.onSnapshot(snap => {
+      if (!snap.metadata.fromCache && timer) { clearTimeout(timer); timer = null; }
+      scenarios = snap.docs.map(d => {
+        const v = d.data() || {};
+        return {id: d.id, name: String(v.name || 'Untitled'), board: String(v.board || '{}'), updatedAt: v.updatedAt};
+      });
+      scenStatus = snap.metadata.fromCache && timer ? 'loading…' : '';
+      renderScenList();
+    }, () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      scenStatus = "can't connect";
+      renderScenList();
+    });
+  })();
+  renderScenList();
+
+  // ---------- Squad (names go on the blue team) ----------
+  const SQUAD_TEAM = 'r';
+  const KEEPERS = ['Ahmad','Alexander','Daniel','Kobe'];
+  const OUTFIELD = ['Adam','Alec','Billy','Charlie','Cristian','Diaz','Dominik','Hussain','Isaac','James','Joseph',
+    'Joshua','Kayden','Kojo','Kristian','Gigi','Lukas','Mehran','Mogeeb','Morwan','Nawid','Roger','Rohullah',
+    'Sean','Thada','Tommie','Xander','Xavier'];
+  const squadEl = document.getElementById('squad'), sqList = document.getElementById('sqList'),
+        sqCount = document.getElementById('sqCount');
+
+  function renderNames() {
+    for (let n = 1; n <= 11; n++) {
+      const t = pieces[SQUAD_TEAM + n].g.querySelector('text.nm');
+      t.textContent = (state.squad && state.squad[n]) || '';
+    }
+  }
+  function numberOf(name) {
+    for (const n in state.squad) if (state.squad[n] === name) return +n;
+    return 0;
+  }
+  function renderSquad() {
+    const used = Object.keys(state.squad || {}).length;
+    sqCount.textContent = `${used} / 11`;
+    sqList.replaceChildren();
+    const section = (title, names) => {
+      const h = document.createElement('h4'); h.textContent = title; sqList.appendChild(h);
+      for (const name of names) {
+        const n = numberOf(name);
+        const lab = document.createElement('label');
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!n;
+        cb.disabled = !n && used >= 11;
+        if (cb.disabled) lab.className = 'off';
+        cb.onchange = () => toggle(name, cb.checked);
+        const sp = document.createElement('span'); sp.textContent = name;
+        lab.append(cb, sp);
+        if (n) { const b = document.createElement('span'); b.className = 'num' + (n === 1 ? ' gk' : ''); b.textContent = n; lab.appendChild(b); }
+        sqList.appendChild(lab);
+      }
+    };
+    section('Goalkeepers', KEEPERS);
+    section('Outfield', OUTFIELD);
+  }
+  function toggle(name, on) {
+    state.squad = state.squad || {};
+    if (on) {
+      let n = 1; while (state.squad[n] && n <= 11) n++;
+      if (n > 11) { renderSquad(); return; }
+      state.squad[n] = name;
+    } else {
+      const n = numberOf(name); if (n) delete state.squad[n];
+    }
+    const y = sqList.scrollTop;
+    renderNames(); renderSquad(); save();
+    sqList.scrollTop = y;
+  }
+  document.getElementById('squadBtn').onclick = () => {
+    const y = sqList.scrollTop; renderSquad(); squadEl.hidden = false; sqList.scrollTop = y;
+  };
+  document.getElementById('sqDone').onclick = () => { squadEl.hidden = true; };
+  squadEl.addEventListener('pointerdown', e => { if (e.target === squadEl) squadEl.hidden = true; });
+  document.getElementById('sqClear').onclick = () => { state.squad = {}; renderNames(); renderSquad(); save(); };
+
+  // ---------- Init ----------
+  drawPitch();
+  lineLayer = el('g', {id:'lines'}, root);
+  buildPieces();
+  const saved = load();
+  if (saved && Array.isArray(saved.lines)) { lines = saved.lines; renderLines(); }
+  state = defaultState();
+  state.squad = {};
+  if (saved) {
+    state.fmW = saved.fmW || state.fmW;
+    state.fmR = saved.fmR || state.fmR;
+    portrait = (saved.portrait === true || saved.portrait === false) ? saved.portrait : null;
+    if (saved.squad && typeof saved.squad === 'object') state.squad = saved.squad;
+  }
+  fmW.value = state.fmW; fmR.value = state.fmR;
+  if (saved) {
+    for (const id in pieces) {
+      const p = saved.pos[id];
+      pieces[id].x = p ? p[0] : L/2; pieces[id].y = p ? p[1] : W/2;
+    }
+    layout();
+    if (!saved.blue4231) { state.fmR = '4-2-3-1'; fmR.value = state.fmR; }
+    if (!saved.blue4231 || !saved.fb25) {   // one-time: #2 left back, #5 right back
+      applyFormation('w', state.fmW);
+      applyFormation('r', state.fmR);
+      save();
+    }
+  } else {
+    layout();
+    resetAll();
+  }
+  renderNames();
+})();
+</script>
+</body>
+</html>
